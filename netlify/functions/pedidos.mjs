@@ -18,10 +18,26 @@ async function sha256(text) {
   return Array.from(new Uint8Array(buf), (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
+// Ajuste único: junta os dois pedidos da Fernanda num só (pode ser removido depois).
+const JUNTAR = {
+  manter: "cb0baeb5edd7f8482b6c2203db725fac",
+  apagar: "75966dc1f03f733256fecbd55e2f4426",
+  texto: "Gente pode me dá pijama , chinelo , uma tornozeleira , um cordão kkk \nChinelo 37 /38 e o pijama e M\n\nEu gosto de coisas simples kkk tipo ( blusas ,caldas de tecido tipo alfaiataria um pouco mais larga  , vestido até no pé ou mídi detalhe sem decote kkk ) , amo chinelo e pijama \nTamanho M mas dependendo da forma pode ser um G \nSobre cores não sou muito de cores cheguei não kkkk",
+};
+async function juntarFernanda(store) {
+  const velho = await store.get(JUNTAR.apagar, { type: "json" });
+  if (!velho) return;
+  const novo = await store.get(JUNTAR.manter, { type: "json" });
+  if (!novo) return;
+  await store.setJSON(JUNTAR.manter, { ...novo, texto: JUNTAR.texto, at: Date.now() });
+  await store.delete(JUNTAR.apagar);
+}
+
 export default async (req) => {
   const store = getStore({ name: "pedidos", consistency: "strong" });
 
   if (req.method === "GET") {
+    await juntarFernanda(store);
     const { blobs } = await store.list();
     const itens = await Promise.all(blobs.map((b) => store.get(b.key, { type: "json" })));
     const pedidos = itens
